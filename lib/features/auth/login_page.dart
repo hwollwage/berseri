@@ -5,8 +5,10 @@ import 'package:berseri/core/components/custom_button.dart';
 import 'package:berseri/core/components/custom_logo.dart';
 import 'package:berseri/core/components/custom_textfield.dart';
 import 'package:berseri/features/auth/auth_errors.dart';
+import 'package:berseri/features/auth/auth_paths.dart';
 import 'package:berseri/features/auth/auth_repository.dart';
 import 'package:berseri/features/auth/auth_rules.dart';
+import 'package:berseri/features/auth/google_sign_in_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +25,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _passwordController = TextEditingController();
 
   bool _submitting = false;
+  bool _googleSubmitting = false;
+
+  bool get _busy => _submitting || _googleSubmitting;
 
   @override
   void dispose() {
@@ -32,7 +37,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    if (_busy) return;
 
     final error =
         AuthRules.emailError(_emailController.text) ??
@@ -64,8 +69,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    if (_busy) return;
+
+    setState(() => _googleSubmitting = true);
+
+    try {
+      await ref.read(authRepositoryProvider).signInWithGoogle();
+      if (!mounted) return;
+      context.go('/');
+    } on GoogleSignInCancelled {
+      // The user dismissed the account picker; leave the form untouched.
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(authErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _googleSubmitting = false);
+    }
+  }
+
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -134,9 +160,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     controller: _passwordController,
                     isPassword: true,
                     labelAction: GestureDetector(
-                      onTap: () {
-                        // TODO: ngisi lupa password
-                      },
+                      onTap: () => context.push(forgotPasswordPath),
                       child: Text(
                         'Forgot?',
                         style: theme.textTheme.labelLarge?.copyWith(
@@ -151,7 +175,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
                   CustomButton(
                     text: 'Login',
-                    onPressed: _submit,
+                    onPressed: _googleSubmitting ? null : _submit,
                     isLoading: _submitting,
                   ),
 
@@ -182,18 +206,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       Expanded(
                         child: _SocialButton(
                           label: 'Google',
-                          onTap: () {
-                            // TODO: Google sign-in
-                          },
+                          isLoading: _googleSubmitting,
+                          onTap: _busy ? null : _signInWithGoogle,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.lg),
                       Expanded(
                         child: _SocialButton(
                           label: 'Apple',
-                          onTap: () {
-                            // TODO: Apple sign-in
-                          },
+                          onTap: _busy
+                              ? null
+                              : () {
+                                  // TODO: Apple sign-in
+                                },
                         ),
                       ),
                     ],
@@ -243,10 +268,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 }
 
 class _SocialButton extends StatelessWidget {
-  const _SocialButton({required this.label, required this.onTap});
+  const _SocialButton({
+    required this.label,
+    required this.onTap,
+    this.isLoading = false,
+  });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -261,17 +291,26 @@ class _SocialButton extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap,
+        onTap: isLoading ? null : onTap,
         child: SizedBox(
           height: 50,
           child: Center(
-            child: Text(
-              label,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-              ),
-            ),
+            child: isLoading
+                ? SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.primary,
+                    ),
+                  )
+                : Text(
+                    label,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
           ),
         ),
       ),
