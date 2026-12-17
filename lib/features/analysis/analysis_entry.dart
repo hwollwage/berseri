@@ -57,7 +57,7 @@ class AnalysisEntry {
 
     void add(Object? label, Object? rawScore) {
       final text = label?.toString().trim() ?? '';
-      if (text.isEmpty) return;
+      if (text.isEmpty || !isVisibleConditionLabel(text)) return;
 
       var score = _score(rawScore);
       if (score != null) {
@@ -155,7 +155,7 @@ class AnalysisEntry {
     raw.forEach((key, value) {
       final label = key?.toString().trim() ?? '';
       final score = _score(value);
-      if (label.isNotEmpty && score != null) {
+      if (label.isNotEmpty && score != null && isVisibleConditionLabel(label)) {
         result[_label(label)] = score > 1 ? score / 100 : score;
       }
     });
@@ -169,9 +169,7 @@ class AnalysisEntry {
     final rawIds = row['recommended_ingredient_ids'];
     if (rawIds is! List) return const <IngredientSummary>[];
 
-    return [
-      for (final id in rawIds) ?ingredientsById[id?.toString()],
-    ];
+    return [for (final id in rawIds) ?ingredientsById[id?.toString()]];
   }
 
   static Map<String, dynamic> _asMap(Object? raw) {

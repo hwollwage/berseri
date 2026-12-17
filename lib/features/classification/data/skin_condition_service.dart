@@ -13,7 +13,10 @@ Float32List _preprocess(Uint8List bytes) {
 
   final oriented = img.bakeOrientation(decoded);
 
-  final scale = math.min(_kImageSize / oriented.width, _kImageSize / oriented.height);
+  final scale = math.min(
+    _kImageSize / oriented.width,
+    _kImageSize / oriented.height,
+  );
   final newW = (oriented.width * scale).round().clamp(1, _kImageSize);
   final newH = (oriented.height * scale).round().clamp(1, _kImageSize);
 
@@ -28,7 +31,8 @@ Float32List _preprocess(Uint8List bytes) {
   final padY = (_kImageSize - newH) ~/ 2;
 
   final planeSize = _kImageSize * _kImageSize;
-  final data = Float32List(3 * planeSize)..fillRange(0, 3 * planeSize, 114 / 255.0);
+  final data = Float32List(3 * planeSize)
+    ..fillRange(0, 3 * planeSize, 114 / 255.0);
 
   for (var y = 0; y < newH; y++) {
     for (var x = 0; x < newW; x++) {
@@ -69,7 +73,7 @@ class SkinDetection {
 
 class SkinConditionService {
   SkinConditionService({
-    this.confidenceThreshold = 0.05,
+    this.confidenceThreshold = 0.25,
     this.iouThreshold = 0.45,
   });
 
@@ -78,14 +82,29 @@ class SkinConditionService {
   OrtSession? _session;
   Future<void>? _loading;
 
+  /// Box confidence cutoff. The v2 model has an explicit `normal` class and
+  /// was trained with a different data split than the old 4-class model;
+  /// 0.25 keeps low-confidence background boxes out (Ultralytics default).
   final double confidenceThreshold;
   final double iouThreshold;
 
   static const int imageSize = _kImageSize;
-  static const int classCount = 4;
+  static const int classCount = 5;
   static const int maskChannels = 32;
+  static const String modelAsset = 'assets/models/skin_condition_v2.onnx';
+  static const String inputName = 'images';
+  static const String outputName = 'output0';
+  static const String normalLabel = 'normal';
 
-  static const List<String> labels = ['acne', 'pigmentation', 'redness', 'wrinkles'];
+  /// Exact class order from the v2 ONNX metadata:
+  /// 0 acne, 1 normal, 2 pigmentation, 3 redness, 4 wrinkles.
+  static const List<String> labels = [
+    'acne',
+    'normal',
+    'pigmentation',
+    'redness',
+    'wrinkles',
+  ];
 
   Future<void> loadModel() {
     if (_session != null) return Future.value();
@@ -93,7 +112,7 @@ class SkinConditionService {
   }
 
   Future<void> _load() async {
-    _session = await _runtime.createSessionFromAsset('assets/models/skin_condition.onnx');
+    _session = await _runtime.createSessionFromAsset(modelAsset);
   }
 
   Future<List<SkinDetection>> predict(File imageFile) async {
@@ -105,21 +124,36 @@ class SkinConditionService {
 
     final bytes = await imageFile.readAsBytes();
     final inputData = await compute(_preprocess, bytes);
-    final inputTensor = await OrtValue.fromList(inputData, [1, 3, imageSize, imageSize]);
+    final inputTensor = await OrtValue.fromList(inputData, [
+      1,
+      3,
+      imageSize,
+      imageSize,
+    ]);
 
     Map<String, OrtValue>? outputs;
     try {
-      outputs = await _session!.run({_session!.inputNames.first: inputTensor});
+      final session = _session!;
+      if (!session.inputNames.contains(inputName)) {
+        throw Exception(
+          'Input "$inputName" tidak ada. Tersedia: ${session.inputNames}',
+        );
+      }
+      outputs = await session.run({inputName: inputTensor});
 
-      final output = outputs['output0'];
+      final output = outputs[outputName];
       if (output == null) {
-        throw Exception('output0 tidak ada. Tersedia: ${outputs.keys.toList()}');
+        throw Exception(
+          '$outputName tidak ada. Tersedia: ${outputs.keys.toList()}',
+        );
       }
 
       final shape = output.shape;
       final expectedCh = 4 + classCount + maskChannels;
       if (shape.length != 3 || shape[0] != 1 || shape[1] != expectedCh) {
-        throw Exception('Shape tidak sesuai. Expected [1, $expectedCh, N], got $shape');
+        throw Exception(
+          'Shape tidak sesuai. Expected [1, $expectedCh, N], got $shape',
+        );
       }
 
       final values = await output.asFlattenedList();
@@ -134,7 +168,10 @@ class SkinConditionService {
     }
   }
 
-  List<SkinDetection> _parseDetections(List<dynamic> values, {required int numCandidates}) {
+  List<SkinDetection> _parseDetections(
+    List<dynamic> values, {
+    required int numCandidates,
+  }) {
     double at(int channel, int candidate) =>
         (values[channel * numCandidates + candidate] as num).toDouble();
 
@@ -162,18 +199,23 @@ class SkinConditionService {
 
       if (!cx.isFinite || !cy.isFinite || w <= 0 || h <= 0) continue;
 
-      candidates.add(_Candidate(
-        classId: bestClass,
-        confidence: bestScore,
-        left: cx - w / 2,
-        top: cy - h / 2,
-        right: cx + w / 2,
-        bottom: cy + h / 2,
-      ));
+      candidates.add(
+        _Candidate(
+          classId: bestClass,
+          confidence: bestScore,
+          left: cx - w / 2,
+          top: cy - h / 2,
+          right: cx + w / 2,
+          bottom: cy + h / 2,
+        ),
+      );
     }
 
     return _applyNms(candidates)
-        .map((c) => SkinDetection(label: labels[c.classId], confidence: c.confidence))
+        .map(
+          (c) =>
+              SkinDetection(label: labels[c.classId], confidence: c.confidence),
+        )
         .toList(growable: false);
   }
 
@@ -199,8 +241,13 @@ class SkinConditionService {
     final r = math.min(a.right, b.right);
     final bot = math.min(a.bottom, b.bottom);
 
-    final intersection = (r - l).clamp(0.0, double.infinity) * (bot - t).clamp(0.0, double.infinity);
-    final union = (a.right - a.left) * (a.bottom - a.top) + (b.right - b.left) * (b.bottom - b.top) - intersection;
+    final intersection =
+        (r - l).clamp(0.0, double.infinity) *
+        (bot - t).clamp(0.0, double.infinity);
+    final union =
+        (a.right - a.left) * (a.bottom - a.top) +
+        (b.right - b.left) * (b.bottom - b.top) -
+        intersection;
 
     if (union <= 0 || !union.isFinite) return 0.0;
     return intersection / union;

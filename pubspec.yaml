@@ -87,7 +87,7 @@ flutter:
     - assets/images/
     - assets/sounds/shutter.mp3
     - assets/models/skin_type.onnx
-    - assets/models/skin_condition.onnx
+    - assets/models/skin_condition_v2.onnx
     - .env
   # fonts:
   #   - family: Plus Jakarta Sans
