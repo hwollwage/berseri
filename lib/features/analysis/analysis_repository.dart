@@ -13,7 +13,8 @@ class AnalysisRepository {
   static const String photoBucket = 'analysis-photos';
   static const int photoUrlTtlSeconds = 3600;
 
-  static const String _columns = 'id, skin_type, skin_type_confidence, '
+  static const String _columns =
+      'id, skin_type, skin_type_confidence, '
       'conditions, questionnaire_answers, recommended_ingredient_ids, '
       'photo_path, created_at';
 
@@ -29,10 +30,7 @@ class AnalysisRepository {
     return (await _toEntries(rows)).first;
   }
 
-  Future<AnalysisEntry> save(
-    AnalysisDraft draft, {
-    String? photoPath,
-  }) async {
+  Future<AnalysisEntry> save(AnalysisDraft draft, {String? photoPath}) async {
     final skinType = draft.skinType;
     if (skinType == null) {
       throw StateError('Finish the questionnaire before saving.');
@@ -71,7 +69,8 @@ class AnalysisRepository {
     Iterable<String> conditions = const <String>[],
   }) async {
     final conditionValues = conditions
-        .map((condition) => condition.toLowerCase())
+        .map((condition) => condition.trim().toLowerCase())
+        .where(isVisibleConditionLabel)
         .toSet()
         .toList(growable: false);
 
@@ -100,14 +99,11 @@ class AnalysisRepository {
     if (matches.isEmpty) return const <String>[];
 
     final ingredients = await _ingredients(matches.keys);
-    return matches.keys.toList()
-      ..sort((a, b) {
-        final byMatches = matches[b]!.compareTo(matches[a]!);
-        if (byMatches != 0) return byMatches;
-        return (ingredients[a]?.name ?? '').compareTo(
-          ingredients[b]?.name ?? '',
-        );
-      });
+    return matches.keys.toList()..sort((a, b) {
+      final byMatches = matches[b]!.compareTo(matches[a]!);
+      if (byMatches != 0) return byMatches;
+      return (ingredients[a]?.name ?? '').compareTo(ingredients[b]?.name ?? '');
+    });
   }
 
   Future<List<Map<String, dynamic>>> _selectRows({int? limit}) async {
@@ -120,7 +116,9 @@ class AnalysisRepository {
     return (rows as List).cast<Map<String, dynamic>>();
   }
 
-  Future<List<AnalysisEntry>> _toEntries(List<Map<String, dynamic>> rows) async {
+  Future<List<AnalysisEntry>> _toEntries(
+    List<Map<String, dynamic>> rows,
+  ) async {
     final ingredients = await _ingredients(_referencedIds(rows));
     final photoUrls = await _photoUrls(rows);
 
@@ -248,10 +246,11 @@ final analysisHistoryEntriesProvider =
       return ref.watch(analysisRepositoryProvider).fetchHistory();
     });
 
-final latestAnalysisEntryProvider =
-    FutureProvider.autoDispose<AnalysisEntry?>((ref) async {
-      return ref.watch(analysisRepositoryProvider).fetchLatest();
-    });
+final latestAnalysisEntryProvider = FutureProvider.autoDispose<AnalysisEntry?>((
+  ref,
+) async {
+  return ref.watch(analysisRepositoryProvider).fetchLatest();
+});
 
 final analysisDraftProvider =
     NotifierProvider<AnalysisDraftNotifier, AnalysisDraft?>(

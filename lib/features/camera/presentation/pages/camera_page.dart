@@ -15,6 +15,8 @@ import 'package:berseri/features/camera/presentation/widgets/glass_widgets.dart'
 import 'package:berseri/features/camera/presentation/widgets/shutter_button.dart';
 import 'package:berseri/features/classification/classification_provider.dart';
 import 'package:berseri/features/classification/domain/classification_result.dart';
+import 'package:berseri/features/classification/domain/face_not_detected_exception.dart';
+import 'package:berseri/features/classification/presentation/face_not_detected_page.dart';
 
 class CameraPage extends ConsumerStatefulWidget {
   const CameraPage({super.key});
@@ -31,6 +33,7 @@ class _CameraPageState extends ConsumerState<CameraPage>
   );
 
   bool _saving = false;
+  bool _faceErrorVisible = false;
 
   @override
   void dispose() {
@@ -52,6 +55,14 @@ class _CameraPageState extends ConsumerState<CameraPage>
 
   Future<void> _onUsePhoto() async {
     if (_saving) return;
+
+    final classificationState = ref.read(classificationProvider);
+    if (classificationState.hasError &&
+        classificationState.error is FaceNotDetectedException) {
+      await _showFaceNotDetected();
+      return;
+    }
+
     setState(() => _saving = true);
 
     try {
@@ -97,9 +108,35 @@ class _CameraPageState extends ConsumerState<CameraPage>
     }
   }
 
+  Future<void> _showFaceNotDetected() async {
+    if (_faceErrorVisible || !mounted) return;
+
+    _faceErrorVisible = true;
+
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => FaceNotDetectedPage(
+            onRetake: () => ref.read(cameraProvider.notifier).retakePicture(),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) _faceErrorVisible = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cameraState = ref.watch(cameraProvider);
+
+    ref.listen(classificationProvider, (previous, next) {
+      if (next.hasError && next.error is FaceNotDetectedException) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _showFaceNotDetected();
+        });
+      }
+    });
 
     return SafeArea(
       bottom: false,

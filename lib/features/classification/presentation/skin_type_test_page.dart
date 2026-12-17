@@ -52,20 +52,25 @@ class _SkinTypeTestPageState extends State<SkinTypeTestPage> {
       final detection = await _faceDetector.detect(_originalFile!);
       if (!mounted) return;
 
-      if (detection != null) {
-        final tmp = await getTemporaryDirectory();
-        final cropFile = File(
-          '${tmp.path}/face_crop_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        );
-        await cropFile.writeAsBytes(detection.croppedBytes);
-        inputFile = cropFile;
+      if (detection == null) {
         setState(() {
-          _croppedFile = cropFile;
-          _statusMessage = 'Menganalisis tipe kulit...';
+          _error = 'Tidak ada wajah terdeteksi.\nCoba foto yang lebih jelas.';
+          _isLoading = false;
+          _statusMessage = null;
         });
-      } else {
-        setState(() => _statusMessage = 'Menganalisis tipe kulit...');
+        return;
       }
+
+      final tmp = await getTemporaryDirectory();
+      final cropFile = File(
+        '${tmp.path}/face_crop_${DateTime.now().millisecondsSinceEpoch}.jpg',
+      );
+      await cropFile.writeAsBytes(detection.croppedBytes);
+      inputFile = cropFile;
+      setState(() {
+        _croppedFile = cropFile;
+        _statusMessage = 'Menganalisis tipe kulit...';
+      });
 
       final result = await _skinType.predict(inputFile);
 

@@ -7,6 +7,7 @@ import 'package:berseri/features/classification/data/face_detector_service.dart'
 import 'package:berseri/features/classification/data/skin_condition_service.dart';
 import 'package:berseri/features/classification/data/skin_type_service.dart';
 import 'package:berseri/features/classification/domain/classification_result.dart';
+import 'package:berseri/features/classification/domain/face_not_detected_exception.dart';
 
 class ClassificationRepository {
   ClassificationRepository(
@@ -20,26 +21,23 @@ class ClassificationRepository {
   final SkinConditionService _conditionService;
 
   Future<ClassificationResult> classifyImage(File image) async {
-    File inputFile = image;
-    File? croppedFile;
+    final detection = await _faceDetector.detect(image);
+    if (detection == null) {
+      throw const FaceNotDetectedException();
+    }
 
-    try {
-      final detection = await _faceDetector.detect(image);
-      if (detection != null) {
-        final tmp = await getTemporaryDirectory();
-        croppedFile = File(
-          '${tmp.path}/face_crop_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        );
-        await croppedFile.writeAsBytes(detection.croppedBytes);
-        inputFile = croppedFile;
-      }
-    } catch (_) {}
+    final tmp = await getTemporaryDirectory();
+    final croppedFile = File(
+      '${tmp.path}/face_crop_${DateTime.now().millisecondsSinceEpoch}.jpg',
+    );
+    await croppedFile.writeAsBytes(detection.croppedBytes);
 
-    final skinTypeResult = await _skinTypeService.predict(inputFile);
-    final conditionDetections = await _conditionService.predict(inputFile);
+    final skinTypeResult = await _skinTypeService.predict(croppedFile);
+    final conditionDetections = await _conditionService.predict(croppedFile);
 
     final scores = <String, double>{};
     for (final d in conditionDetections) {
+      if (d.label == SkinConditionService.normalLabel) continue;
       final prev = scores[d.label];
       if (prev == null || d.confidence > prev) scores[d.label] = d.confidence;
     }
