@@ -1,20 +1,23 @@
 import 'package:berseri/core/components/app_colors.dart';
 import 'package:berseri/core/components/brand.dart';
+import 'package:berseri/features/analysis/analysis_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../data/questionnaire_data.dart';
 import 'summary_page.dart';
 import 'widgets/option_tile.dart';
 import 'widgets/progress_bar.dart';
 
-class QuestionnairePage extends StatefulWidget {
+class QuestionnairePage extends ConsumerStatefulWidget {
   const QuestionnairePage({super.key});
 
   @override
-  State<QuestionnairePage> createState() => _QuestionnairePageState();
+  ConsumerState<QuestionnairePage> createState() => _QuestionnairePageState();
 }
 
-class _QuestionnairePageState extends State<QuestionnairePage> {
+class _QuestionnairePageState extends ConsumerState<QuestionnairePage> {
   int _index = 0;
   final List<int?> _answers = List.filled(questions.length, null);
 
@@ -24,6 +27,12 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
     } else {
       setState(() => _index--);
     }
+  }
+
+  void _skip() {
+    final draft = ref.read(analysisDraftProvider);
+    if (draft == null || draft.skinType == null) return;
+    context.go('/analysis-loading');
   }
 
   Future<void> _next() async {
@@ -54,6 +63,7 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final question = questions[_index];
+    final canSkip = ref.watch(analysisDraftProvider)?.skinType != null;
 
     return Scaffold(
       backgroundColor: AppColors.sheetBackdrop,
@@ -112,6 +122,23 @@ class _QuestionnairePageState extends State<QuestionnairePage> {
                                   total: questions.length,
                                 ),
                               ),
+                              if (canSkip) ...[
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: _skip,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: BrandText.accent(context),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: const Text('Skip'),
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 30),

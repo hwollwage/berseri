@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -34,6 +35,9 @@ class ClassificationRepository {
 
     final skinTypeResult = await _skinTypeService.predict(croppedFile);
     final conditionDetections = await _conditionService.predict(croppedFile);
+
+    debugPrint('=== SKIN TYPE DARI MODEL: ${skinTypeResult.topLabel} (${(skinTypeResult.topScore * 100).toStringAsFixed(1)}%) ===');
+    debugPrint('=== SKIN TYPE YANG MASUK DRAFT: ${skinTypeResult.topLabel} ===');
 
     final scores = <String, double>{};
     for (final d in conditionDetections) {

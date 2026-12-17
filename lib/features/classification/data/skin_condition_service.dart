@@ -112,7 +112,9 @@ class SkinConditionService {
   }
 
   Future<void> _load() async {
+    debugPrint('=== MULAI LOAD MODEL $modelAsset ===');
     _session = await _runtime.createSessionFromAsset(modelAsset);
+    debugPrint('=== MODEL $modelAsset BERHASIL DILOAD ===');
   }
 
   Future<List<SkinDetection>> predict(File imageFile) async {
@@ -157,7 +159,10 @@ class SkinConditionService {
       }
 
       final values = await output.asFlattenedList();
-      return _parseDetections(values, numCandidates: shape[2]);
+      final detections = _parseDetections(values, numCandidates: shape[2]);
+
+      debugPrint('=== HASIL SKIN CONDITION: $detections ===');
+      return detections;
     } finally {
       await inputTensor.dispose();
       if (outputs != null) {

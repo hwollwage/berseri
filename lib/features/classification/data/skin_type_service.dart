@@ -56,7 +56,9 @@ class SkinTypeService {
   }
 
   Future<void> _load() async {
+    debugPrint('=== MULAI LOAD MODEL skin_type.onnx ===');
     _session = await _runtime.createSessionFromAsset('assets/models/skin_type.onnx');
+    debugPrint('=== MODEL skin_type.onnx BERHASIL DILOAD ===');
   }
 
   Future<SkinTypeResult> predict(File imageFile) async {
@@ -68,7 +70,6 @@ class SkinTypeService {
 
     final bytes = await imageFile.readAsBytes();
     final inputData = await compute(_preprocessType, _PrepArgs(bytes, inputSize));
-
     final inputTensor = await OrtValue.fromList(inputData, [1, 3, inputSize, inputSize]);
 
     Map<String, OrtValue>? outputs;
@@ -92,7 +93,9 @@ class SkinTypeService {
         for (var i = 0; i < labels.length; i++) MapEntry(labels[i], raw[i]),
       ]..sort((a, b) => b.value.compareTo(a.value));
 
-      return SkinTypeResult(Map.fromEntries(entries));
+      final result = SkinTypeResult(Map.fromEntries(entries));
+      debugPrint('=== HASIL SKIN TYPE: ${result.topLabel} (${(result.topScore * 100).toStringAsFixed(1)}%) ===');
+      return result;
     } finally {
       await inputTensor.dispose();
       if (outputs != null) {

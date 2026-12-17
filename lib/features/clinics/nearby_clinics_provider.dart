@@ -95,7 +95,9 @@ Future<void> openLocationSettingsSafely() async {
   try {
     await Geolocator.openLocationSettings();
   } on UnsupportedError {
+    //
   } on PlatformException {
+    //
   }
 }
 
@@ -104,7 +106,9 @@ Future<void> openAppSettingsSafely() async {
   try {
     await Geolocator.openAppSettings();
   } on UnsupportedError {
+    //
   } on PlatformException {
+    //
   }
 }
 

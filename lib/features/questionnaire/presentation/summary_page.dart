@@ -30,6 +30,8 @@ class SummaryPage extends ConsumerWidget {
       questionnaireScores: questionnaireSkinTypeDistribution(answersByKey),
     );
 
+    debugPrint('=== SKIN TYPE FUSION (MODEL + KUESIONER): ${estimate.skinType.value} (confidence: ${estimate.confidence}) ===');
+
     ref
         .read(analysisDraftProvider.notifier)
         .update(
