@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:berseri/core/components/app_radius.dart';
@@ -15,7 +16,8 @@ class AnalysisLoadingPage extends ConsumerStatefulWidget {
   const AnalysisLoadingPage({super.key});
 
   @override
-  ConsumerState<AnalysisLoadingPage> createState() => _AnalysisLoadingPageState();
+  ConsumerState<AnalysisLoadingPage> createState() =>
+      _AnalysisLoadingPageState();
 }
 
 class _AnalysisLoadingPageState extends ConsumerState<AnalysisLoadingPage> {
@@ -27,7 +29,7 @@ class _AnalysisLoadingPageState extends ConsumerState<AnalysisLoadingPage> {
 
   static const double _ringSize = 160;
 
-  int _done = 0; // jumlah langkah yang sudah selesai
+  int _done = 0; 
   Object? _error;
   bool _started = false;
 
@@ -68,6 +70,7 @@ class _AnalysisLoadingPageState extends ConsumerState<AnalysisLoadingPage> {
       });
 
       final entry = await repository.save(draft, photoPath: photoPath);
+      await _deleteTempFaceCrop(draft.photo?.path);
 
       if (!mounted) return;
       setState(() => _done = _steps.length);
@@ -83,6 +86,19 @@ class _AnalysisLoadingPageState extends ConsumerState<AnalysisLoadingPage> {
         _error = error;
         _started = false;
       });
+    }
+  }
+
+  Future<void> _deleteTempFaceCrop(String? path) async {
+    if (path == null) return;
+    final name = path.replaceAll('\\', '/').split('/').last;
+    if (!name.startsWith('face_crop_') || !name.endsWith('.jpg')) return;
+
+    try {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } on FileSystemException {
+      // Best-effort cleanup; the analysis has already been saved.
     }
   }
 
@@ -114,7 +130,6 @@ class _AnalysisLoadingPageState extends ConsumerState<AnalysisLoadingPage> {
             AppSpacing.xxxl,
           ),
           children: [
-            // ── Progress ring around the captured photo ─────────────────
             Center(
               child: TweenAnimationBuilder<double>(
                 tween: Tween(end: progress.clamp(0.0, 1.0)),

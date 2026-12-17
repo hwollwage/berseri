@@ -37,16 +37,16 @@ class HistoryPage extends ConsumerWidget {
             ),
             Expanded(
               child: history.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(),
-                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (_, _) => _ErrorState(
-                  onRetry: () =>
-                      ref.invalidate(analysisHistoryEntriesProvider),
+                  onRetry: () => ref.invalidate(analysisHistoryEntriesProvider),
                 ),
                 data: (entries) => entries.isEmpty
                     ? const _EmptyState()
-                    : _HistoryList(entries: entries),
+                    : _HistoryList(
+                        entries: entries,
+                        onDelete: (entry) => _deleteEntry(context, ref, entry),
+                      ),
               ),
             ),
           ],
@@ -54,12 +54,57 @@ class HistoryPage extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _deleteEntry(
+    BuildContext context,
+    WidgetRef ref,
+    AnalysisEntry entry,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete analysis?'),
+        content: const Text(
+          'This analysis and its photo will be permanently removed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref.read(analysisRepositoryProvider).delete(entry);
+      if (!context.mounted) return;
+      ref.invalidate(analysisHistoryEntriesProvider);
+      ref.invalidate(latestAnalysisEntryProvider);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Analysis deleted.')));
+    } catch (error) {
+      if (!context.mounted) return;
+      ref.invalidate(analysisHistoryEntriesProvider);
+      ref.invalidate(latestAnalysisEntryProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to delete analysis: $error')),
+      );
+    }
+  }
 }
 
 class _HistoryList extends StatelessWidget {
-  const _HistoryList({required this.entries});
+  const _HistoryList({required this.entries, required this.onDelete});
 
   final List<AnalysisEntry> entries;
+  final Future<void> Function(AnalysisEntry entry) onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -74,10 +119,8 @@ class _HistoryList extends StatelessWidget {
           for (final entry in group.entries) ...[
             _HistoryCard(
               entry: entry,
-              onTap: () => context.push(
-                '/analysis-result',
-                extra: entry,
-              ),
+              onTap: () => context.push('/analysis-result', extra: entry),
+              onDelete: () => onDelete(entry),
             ),
             if (entry != group.entries.last) const SizedBox(height: 10),
           ],
@@ -168,7 +211,11 @@ class _MonthHeading extends StatelessWidget {
 }
 
 class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.entry, required this.onTap});
+  const _HistoryCard({
+    required this.entry,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   static const double _photoSize = 78;
   static const double _badgeSize = 34;
@@ -178,6 +225,7 @@ class _HistoryCard extends StatelessWidget {
 
   final AnalysisEntry entry;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +285,19 @@ class _HistoryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
+              IconButton(
+                onPressed: onDelete,
+                tooltip: 'Delete analysis',
+                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                color: scheme.error,
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 36,
+                  height: 36,
+                ),
+              ),
+              const SizedBox(width: 4),
               Align(
                 alignment: Alignment.topCenter,
                 child: Container(
@@ -335,10 +396,7 @@ class _ErrorState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton.tonal(
-              onPressed: onRetry,
-              child: const Text('Retry'),
-            ),
+            FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
       ),

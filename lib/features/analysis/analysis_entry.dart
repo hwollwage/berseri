@@ -22,6 +22,7 @@ class AnalysisEntry {
     this.ingredients = const <IngredientSummary>[],
     this.questionnaireAnswers = const <String, dynamic>{},
     this.photoUrl,
+    this.photoPath,
   });
 
   factory AnalysisEntry.fromRow(
@@ -30,6 +31,7 @@ class AnalysisEntry {
         const <String, IngredientSummary>{},
     String? photoUrl,
   }) {
+    final rawPhotoPath = row['photo_path']?.toString().trim();
     return AnalysisEntry(
       id: row['id']?.toString() ?? '',
       record: AnalysisRecord(
@@ -42,6 +44,9 @@ class AnalysisEntry {
       ingredients: _ingredients(row, ingredientsById),
       questionnaireAnswers: _asMap(row['questionnaire_answers']),
       photoUrl: photoUrl,
+      photoPath: rawPhotoPath == null || rawPhotoPath.isEmpty
+          ? null
+          : rawPhotoPath,
     );
   }
 
@@ -51,6 +56,7 @@ class AnalysisEntry {
   final List<IngredientSummary> ingredients;
   final Map<String, dynamic> questionnaireAnswers;
   final String? photoUrl;
+  final String? photoPath;
 
   static List<String> _visibleConditions(Object? raw) {
     final found = <String, double?>{};

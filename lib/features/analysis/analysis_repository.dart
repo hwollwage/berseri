@@ -64,6 +64,20 @@ class AnalysisRepository {
     return (await _toEntries([row])).first;
   }
 
+  Future<void> delete(AnalysisEntry entry) async {
+    final userId = _requireUserId();
+    await _client
+        .from('analyses')
+        .delete()
+        .eq('id', entry.id)
+        .eq('user_id', userId);
+
+    final photoPath = entry.photoPath;
+    if (photoPath != null) {
+      await _client.storage.from(photoBucket).remove([photoPath]);
+    }
+  }
+
   Future<List<String>> recommendedIngredientIds({
     required String skinType,
     Iterable<String> conditions = const <String>[],

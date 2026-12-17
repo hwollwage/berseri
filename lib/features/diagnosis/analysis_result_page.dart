@@ -89,6 +89,8 @@ class _ResultView extends StatelessWidget {
 
   final AnalysisEntry entry;
 
+  static const int _maxRecommendedIngredients = 5;
+
   static const List<String> _months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
@@ -126,7 +128,6 @@ class _ResultView extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // ── Skin type & scan date ───────────────────────────────────
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -194,7 +195,8 @@ class _ResultView extends StatelessWidget {
                   ),
                 )
               else
-                for (final ingredient in entry.ingredients)
+                for (final ingredient
+                    in entry.ingredients.take(_maxRecommendedIngredients))
                   _IngredientCard(ingredient: ingredient),
             ],
           ),
@@ -321,25 +323,12 @@ class _IngredientCard extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ingredient.name,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    ingredient.summary,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+              child: Text(
+                ingredient.name,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
           ],

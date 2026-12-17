@@ -4,6 +4,7 @@ import 'package:berseri/core/components/custom_button.dart';
 import 'package:berseri/core/components/custom_logo.dart';
 import 'package:berseri/core/components/custom_textfield.dart';
 import 'package:berseri/features/auth/auth_errors.dart';
+import 'package:berseri/features/auth/auth_notice.dart';
 import 'package:berseri/features/auth/auth_repository.dart';
 import 'package:berseri/features/auth/auth_rules.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _confirmPasswordController = TextEditingController();
 
   bool _submitting = false;
+
+  String? _notice;
+  bool _noticeIsError = true;
+  final _noticeKey = GlobalKey();
 
   @override
   void dispose() {
@@ -51,8 +56,22 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return null;
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  void _showMessage(String message, {bool isError = true}) {
+    if (!mounted) return;
+    setState(() {
+      _notice = message;
+      _noticeIsError = isError;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final noticeContext = _noticeKey.currentContext;
+      if (!mounted || noticeContext == null) return;
+      Scrollable.ensureVisible(
+        noticeContext,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        alignment: 0.2,
+      );
+    });
   }
 
   Future<void> _submit() async {
@@ -64,7 +83,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       return;
     }
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _notice = null;
+    });
 
     try {
       final response = await ref
@@ -78,7 +100,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       if (!mounted) return;
 
       if (response.session == null) {
-        _showMessage('Check your email to confirm your account.');
+        _showMessage(
+          'Check your email to confirm your account.',
+          isError: false,
+        );
         return;
       }
 
@@ -138,6 +163,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     'Discover what your skin truly needs.',
                     style: BrandText.body(context),
                   ),
+
+                  if (_notice != null) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    AuthNotice(
+                      key: _noticeKey,
+                      message: _notice!,
+                      isError: _noticeIsError,
+                    ),
+                  ],
 
                   const SizedBox(height: 36),
 
