@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:berseri/core/components/app_colors.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +21,9 @@ import 'package:berseri/features/classification/domain/face_not_detected_excepti
 import 'package:berseri/features/classification/presentation/face_not_detected_page.dart';
 
 class CameraPage extends ConsumerStatefulWidget {
-  const CameraPage({super.key});
+  const CameraPage({super.key, this.onBack});
+
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<CameraPage> createState() => _CameraPageState();
@@ -34,6 +38,7 @@ class _CameraPageState extends ConsumerState<CameraPage>
 
   bool _saving = false;
   bool _faceErrorVisible = false;
+  bool _classificationErrorVisible = false;
 
   @override
   void dispose() {
@@ -53,28 +58,62 @@ class _CameraPageState extends ConsumerState<CameraPage>
     }
   }
 
+  void _handleBack() {
+    final onBack = widget.onBack;
+    if (onBack != null) {
+      onBack();
+      return;
+    }
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   Future<void> _onUsePhoto() async {
     if (_saving) return;
 
+    final cameraImage = ref.read(cameraProvider).asData?.value.imageFile;
+    if (cameraImage == null) return;
+
     final classificationState = ref.read(classificationProvider);
-    if (classificationState.hasError &&
-        classificationState.error is FaceNotDetectedException) {
-      await _showFaceNotDetected();
+    if (classificationState.hasError) {
+      final error = classificationState.error;
+      if (error is FaceNotDetectedException) {
+        await _showFaceNotDetected();
+      } else {
+        await _showClassificationError(
+          error ?? StateError('Classification failed.'),
+          cameraImage,
+        );
+      }
       return;
     }
 
     setState(() => _saving = true);
 
+    ClassificationResult classification;
     try {
-      ClassificationResult? classification;
-      try {
-        classification = await ref.read(classificationProvider.future);
-      } catch (_) {
-        classification = null;
+      final result = await ref.read(classificationProvider.future);
+      if (result == null) {
+        throw StateError('Classification returned no result.');
       }
+      classification = result;
+    } on FaceNotDetectedException {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await _showFaceNotDetected();
+      return;
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await _showClassificationError(error, cameraImage);
+      return;
+    }
 
-      final cameraImage = ref.read(cameraProvider).asData?.value.imageFile;
-      final croppedFile = classification?.croppedFile;
+    try {
+      final croppedFile = classification.croppedFile;
       final photo = croppedFile != null ? XFile(croppedFile.path) : cameraImage;
 
       ref
@@ -82,15 +121,13 @@ class _CameraPageState extends ConsumerState<CameraPage>
           .start(
             AnalysisDraft(
               photo: photo,
-              conditionScores: classification?.conditionScores ?? const {},
-              modelSkinTypeScores: classification?.skinTypeScores ?? const {},
-              skinType: classification?.skinType != null
-                  ? SkinType.values.firstWhere(
-                      (t) => t.value == classification!.skinType,
-                      orElse: () => SkinType.normal,
-                    )
-                  : null,
-              skinTypeConfidence: classification?.skinTypeConfidence,
+              conditionScores: classification.conditionScores,
+              modelSkinTypeScores: classification.skinTypeScores,
+              skinType: SkinType.values.firstWhere(
+                (t) => t.value == classification.skinType,
+                orElse: () => SkinType.normal,
+              ),
+              skinTypeConfidence: classification.skinTypeConfidence,
             ),
           );
 
@@ -108,6 +145,59 @@ class _CameraPageState extends ConsumerState<CameraPage>
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Analysis failed: $e')));
+    }
+  }
+
+  Future<void> _showClassificationError(Object error, XFile image) async {
+    if (_classificationErrorVisible || !mounted) return;
+    _classificationErrorVisible = true;
+
+    try {
+      var currentError = error;
+      while (mounted) {
+        final retry = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Analysis failed'),
+            content: SingleChildScrollView(
+              child: Text('We could not analyze this photo.\n\n$currentError'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Close'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Try again'),
+              ),
+            ],
+          ),
+        );
+        if (retry != true || !mounted) return;
+
+        await ref
+            .read(classificationProvider.notifier)
+            .classify(File(image.path));
+        if (!mounted) return;
+
+        final state = ref.read(classificationProvider);
+        if (!state.hasError) {
+          _classificationErrorVisible = false;
+          await _onUsePhoto();
+          return;
+        }
+
+        final nextError = state.error;
+        if (nextError is FaceNotDetectedException) {
+          _classificationErrorVisible = false;
+          await _showFaceNotDetected();
+          return;
+        }
+        currentError = nextError ?? currentError;
+      }
+    } finally {
+      _classificationErrorVisible = false;
     }
   }
 
@@ -142,7 +232,6 @@ class _CameraPageState extends ConsumerState<CameraPage>
     });
 
     return SafeArea(
-      bottom: false,
       child: cameraState.when(
         loading: () => const _CameraLoading(),
         error: (e, _) => _CameraError(
@@ -183,7 +272,7 @@ class _CameraPageState extends ConsumerState<CameraPage>
               right: 16,
               child: Row(
                 children: [
-                  const SizedBox(width: 52),
+                  GlassIconButton(icon: Icons.arrow_back, onTap: _handleBack),
                   Expanded(
                     child: Center(
                       child: hasPhoto && analyzing && !_saving

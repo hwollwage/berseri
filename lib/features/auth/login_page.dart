@@ -5,6 +5,7 @@ import 'package:berseri/core/components/custom_button.dart';
 import 'package:berseri/core/components/custom_logo.dart';
 import 'package:berseri/core/components/custom_textfield.dart';
 import 'package:berseri/features/auth/auth_errors.dart';
+import 'package:berseri/features/auth/auth_notice.dart';
 import 'package:berseri/features/auth/auth_paths.dart';
 import 'package:berseri/features/auth/auth_repository.dart';
 import 'package:berseri/features/auth/auth_rules.dart';
@@ -26,6 +27,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   bool _submitting = false;
   bool _googleSubmitting = false;
+
+  String? _notice;
+  bool _noticeIsError = true;
+  final _noticeKey = GlobalKey();
 
   bool get _busy => _submitting || _googleSubmitting;
 
@@ -50,7 +55,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       return;
     }
 
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _notice = null;
+    });
 
     try {
       await ref
@@ -72,7 +80,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _signInWithGoogle() async {
     if (_busy) return;
 
-    setState(() => _googleSubmitting = true);
+    setState(() {
+      _googleSubmitting = true;
+      _notice = null;
+    });
 
     try {
       await ref.read(authRepositoryProvider).signInWithGoogle();
@@ -89,9 +100,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    if (!mounted) return;
+    setState(() {
+      _notice = message;
+      _noticeIsError = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final noticeContext = _noticeKey.currentContext;
+      if (!mounted || noticeContext == null) return;
+      Scrollable.ensureVisible(
+        noticeContext,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        alignment: 0.2,
+      );
+    });
   }
 
   @override
@@ -140,6 +163,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     'Discover what your skin truly needs.',
                     style: BrandText.body(context),
                   ),
+
+                  if (_notice != null) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    AuthNotice(
+                      key: _noticeKey,
+                      message: _notice!,
+                      isError: _noticeIsError,
+                    ),
+                  ],
 
                   const SizedBox(height: 36),
 

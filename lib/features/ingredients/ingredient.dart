@@ -1,37 +1,24 @@
 import 'package:flutter/material.dart';
 
-/// The main concern an ingredient is filed under in the library.
 enum IngredientCategory {
-  acne('Acne', Icons.healing),
-  brightening('Brightening', Icons.auto_awesome),
-  wrinkle('Wrinkle', Icons.waves),
-  redness('Redness', Icons.local_fire_department),
-  hydrating('Hydrating', Icons.water_drop);
+  acne('Acne', Icons.grain_rounded),
+  brightening('Brightening', Icons.wb_sunny_rounded),
+  wrinkle('Wrinkle', Icons.blur_linear_rounded),
+  redness('Redness', Icons.thermostat_rounded),
+  hydrating('Hydrating', Icons.water_drop_rounded);
 
   const IngredientCategory(this.label, this.icon);
 
-  /// Display name, also used by the filter chips.
   final String label;
-
-  /// Concern glyph shown on the corner badge of the library cards.
   final IconData icon;
 }
 
-/// An ingredient pairing recommendation with rationale.
 class IngredientPairing {
-  const IngredientPairing({
-    required this.name,
-    required this.reason,
-  });
-
-  /// Name of the paired ingredient.
+  const IngredientPairing({required this.name, required this.reason});
   final String name;
-
-  /// Why this pairing works well (e.g. "For dark spot", "To lock in hydration").
   final String reason;
 }
 
-/// Helper to resolve category and labels from conditions and skin types.
 class IngredientCategoryHelper {
   static IngredientCategory determineCategory({
     required Iterable<String> conditions,
@@ -59,7 +46,6 @@ class IngredientCategoryHelper {
   }
 }
 
-/// A skincare ingredient, described in general terms for reference only.
 class Ingredient {
   const Ingredient({
     this.id,
@@ -77,49 +63,20 @@ class Ingredient {
     this.isActive = true,
   });
 
-  /// Unique identifier in database (UUID).
   final String? id;
-
   final String name;
-
-  /// Concern the ingredient is filed under in the library.
   final IngredientCategory category;
-
-  /// General purpose of the ingredient.
   final String summary;
-
-  /// Skin types or conditions it is commonly used for.
   final List<String> goodFor;
-
-  /// Usage consideration worth knowing before adding it to a routine.
   final String note;
-
-  /// Best suited skin types (e.g. "All skin types", "Oily & acne-prone").
   final String? bestFor;
-
-  /// Specific concern targeted (e.g. "Dehydration", "Acne & breakouts").
   final String? helpsWith;
-
-  /// Recommended time of use (e.g. "Morning and night", "Night only").
   final String? useTime;
-
-  /// Detailed description for the "What It Does" section.
   final String? whatItDoes;
-
-  /// Recommended ingredients to pair with for synergistic benefits.
   final List<IngredientPairing> pairsWellWith;
-
-  /// Ingredients to avoid combining with to prevent irritation or conflict.
   final List<IngredientPairing> avoidWith;
-
-  /// Whether the ingredient is active in the library.
   final bool isActive;
 
-  /// Constructs an [Ingredient] from Supabase database tables:
-  /// [row] from `public.ingredients`,
-  /// [suitabilities] from `public.ingredient_suitability`,
-  /// [pairings] from `public.ingredient_pairings`,
-  /// and [idToIngredientLookup] mapping UUID -> ingredient row.
   factory Ingredient.fromDatabase({
     required Map<String, dynamic> row,
     List<Map<String, dynamic>> suitabilities = const [],
@@ -148,10 +105,7 @@ class Ingredient {
       }
     }
 
-    final goodFor = <String>[
-      ...skinTypes,
-      ...conditions,
-    ];
+    final goodFor = <String>[...skinTypes, ...conditions];
 
     final category = IngredientCategoryHelper.determineCategory(
       conditions: conditions,
@@ -212,7 +166,6 @@ class Ingredient {
   }
 }
 
-/// General skincare reference, not medical advice.
 const List<Ingredient> ingredientLibrary = <Ingredient>[
   Ingredient(
     name: 'Hyaluronic Acid',
@@ -244,7 +197,10 @@ const List<Ingredient> ingredientLibrary = <Ingredient>[
         'Niacinamide (vitamin B3) helps calm redness, refine pore appearance, regulate excess sebum, and fade dark spots over time.',
     pairsWellWith: <IngredientPairing>[
       IngredientPairing(name: 'Hyaluronic Acid', reason: 'For extra hydration'),
-      IngredientPairing(name: 'Alpha Arbutin', reason: 'For targeted dark spots'),
+      IngredientPairing(
+        name: 'Alpha Arbutin',
+        reason: 'For targeted dark spots',
+      ),
       IngredientPairing(name: 'Salicylic Acid', reason: 'For clear pores'),
     ],
   ),
@@ -295,7 +251,10 @@ const List<Ingredient> ingredientLibrary = <Ingredient>[
         'A potent antioxidant that neutralizes free radical damage, inhibits melanin production to fade sun spots, and revives radiant glow.',
     pairsWellWith: <IngredientPairing>[
       IngredientPairing(name: 'Hyaluronic Acid', reason: 'For dewy hydration'),
-      IngredientPairing(name: 'Alpha Arbutin', reason: 'For brightening synergy'),
+      IngredientPairing(
+        name: 'Alpha Arbutin',
+        reason: 'For brightening synergy',
+      ),
     ],
   ),
   Ingredient(
@@ -327,7 +286,10 @@ const List<Ingredient> ingredientLibrary = <Ingredient>[
         'A gentle dicarboxylic acid that soothes flushing, clears breakout-causing bacteria, and fades stubborn post-inflammatory erythema.',
     pairsWellWith: <IngredientPairing>[
       IngredientPairing(name: 'Niacinamide', reason: 'For even tone'),
-      IngredientPairing(name: 'Hyaluronic Acid', reason: 'For calming moisture'),
+      IngredientPairing(
+        name: 'Hyaluronic Acid',
+        reason: 'For calming moisture',
+      ),
     ],
   ),
   Ingredient(
@@ -358,7 +320,10 @@ const List<Ingredient> ingredientLibrary = <Ingredient>[
     whatItDoes:
         'Contains terpinen-4-ol, a natural antimicrobial compound that helps clear bacteria and reduce swelling around active blemishes.',
     pairsWellWith: <IngredientPairing>[
-      IngredientPairing(name: 'Hyaluronic Acid', reason: 'To maintain moisture balance'),
+      IngredientPairing(
+        name: 'Hyaluronic Acid',
+        reason: 'To maintain moisture balance',
+      ),
       IngredientPairing(name: 'Niacinamide', reason: 'To calm irritation'),
     ],
   ),
@@ -398,9 +363,6 @@ const List<Ingredient> ingredientLibrary = <Ingredient>[
   ),
 ];
 
-/// Ingredients in the library, filtered by [category] (null keeps every
-/// category) and by a free-text [query] against the name, category and the
-/// concerns it targets. Results keep the library order.
 List<Ingredient> filterIngredients({
   List<Ingredient>? ingredients,
   IngredientCategory? category,
@@ -409,26 +371,24 @@ List<Ingredient> filterIngredients({
   final pool = ingredients ?? ingredientLibrary;
   final needle = query.trim().toLowerCase();
 
-  return pool.where((ingredient) {
-    if (category != null && !targetsConcern(ingredient, category)) {
-      return false;
-    }
-    if (needle.isEmpty) return true;
+  return pool
+      .where((ingredient) {
+        if (category != null && !targetsConcern(ingredient, category)) {
+          return false;
+        }
+        if (needle.isEmpty) return true;
 
-    return ingredient.name.toLowerCase().contains(needle) ||
-        ingredient.category.label.toLowerCase().contains(needle) ||
-        ingredient.goodFor.any((tag) => tag.toLowerCase().contains(needle));
-  }).toList(growable: false);
+        return ingredient.name.toLowerCase().contains(needle) ||
+            ingredient.category.label.toLowerCase().contains(needle) ||
+            ingredient.goodFor.any((tag) => tag.toLowerCase().contains(needle));
+      })
+      .toList(growable: false);
 }
 
-/// Whether [ingredient] targets [category], either as its main category or as
-/// one of the concerns it is used for ("Wrinkle" also matches "Wrinkles").
 bool targetsConcern(Ingredient ingredient, IngredientCategory category) {
   if (ingredient.category == category) return true;
 
-  return ingredient.goodFor.any(
-    (tag) => _matchesCategory(tag, category),
-  );
+  return ingredient.goodFor.any((tag) => _matchesCategory(tag, category));
 }
 
 bool _matchesCategory(String tag, IngredientCategory category) {

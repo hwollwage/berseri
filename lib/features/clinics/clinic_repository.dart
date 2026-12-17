@@ -24,42 +24,46 @@ class ClinicRepository {
     final db = client;
     if (db == null) return const <Clinic>[];
 
-    final rows = await db
-        .from('clinics')
-        .select(_columns)
-        .eq('is_active', true);
+    try {
+      final rows = await db
+          .from('clinics')
+          .select(_columns)
+          .eq('is_active', true);
 
-    final clinics = <Clinic>[];
-    for (final row in (rows as List).cast<Map<String, dynamic>>()) {
-      final point = pointOf(row['location']);
-      if (point == null) continue;
+      final clinics = <Clinic>[];
+      for (final row in (rows as List).cast<Map<String, dynamic>>()) {
+        final point = pointOf(row['location']);
+        if (point == null) continue;
 
-      final distance =
-          (geolocator?.distanceBetween(lat, lng, point.lat, point.lng) ??
-              Geolocator.distanceBetween(lat, lng, point.lat, point.lng)) /
-          1000;
+        final distance =
+            (geolocator?.distanceBetween(lat, lng, point.lat, point.lng) ??
+                Geolocator.distanceBetween(lat, lng, point.lat, point.lng)) /
+            1000;
 
-      clinics.add(
-        Clinic(
-          id: row['id'].toString(),
-          name: (row['name'] as String?)?.trim() ?? '',
-          address: (row['address'] as String?)?.trim() ?? '',
-          latitude: point.lat,
-          longitude: point.lng,
-          distanceKm: distance,
-          phone: (row['phone'] as String?)?.trim(),
-          rating: (row['rating'] as num?)?.toDouble(),
-        ),
-      );
+        clinics.add(
+          Clinic(
+            id: row['id'].toString(),
+            name: (row['name'] as String?)?.trim() ?? '',
+            address: (row['address'] as String?)?.trim() ?? '',
+            latitude: point.lat,
+            longitude: point.lng,
+            distanceKm: distance,
+            phone: (row['phone'] as String?)?.trim(),
+            rating: (row['rating'] as num?)?.toDouble(),
+          ),
+        );
+      }
+
+      clinics.removeWhere((clinic) => clinic.name.isEmpty);
+      clinics.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+
+      return clinics
+          .where((c) => c.distanceKm <= radiusKm)
+          .take(limit)
+          .toList(growable: false);
+    } catch (_) {
+      return const <Clinic>[];
     }
-
-    clinics.removeWhere((clinic) => clinic.name.isEmpty);
-    clinics.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
-
-    final nearby = clinics.where((c) => c.distanceKm <= radiusKm);
-    final pool = nearby.isEmpty ? clinics : nearby;
-
-    return pool.take(limit).toList(growable: false);
   }
 
   static ({double lat, double lng})? _point(Object? raw) {

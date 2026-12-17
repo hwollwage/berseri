@@ -103,9 +103,7 @@ class _IngredientsPageState extends ConsumerState<IngredientsPage> {
 
             Expanded(
               child: ingredientsAsync.when(
-                loading: () => const Center(
-                  child: CircularProgressIndicator(),
-                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, _) => _ErrorState(
                   message: 'Failed to load ingredients',
                   onRetry: () => ref.invalidate(ingredientsProvider),
@@ -132,13 +130,12 @@ class _IngredientsPageState extends ConsumerState<IngredientsPage> {
                     child: GridView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                      gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            mainAxisExtent: _IngredientCard.gridExtent(context),
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        mainAxisExtent: _IngredientCard.gridExtent(context),
+                      ),
                       itemCount: results.length,
                       itemBuilder: (context, index) => _IngredientCard(
                         ingredient: results[index],
@@ -257,10 +254,7 @@ class _IngredientCard extends StatelessWidget {
       _lineHeight(context, nameStyle(context)) * _nameLines;
 
   static double gridExtent(BuildContext context) =>
-      _padding.vertical +
-      _badgeSize +
-      _labelGap +
-      _nameBlockHeight(context);
+      _padding.vertical + _badgeSize + _labelGap + _nameBlockHeight(context);
 
   final Ingredient ingredient;
   final VoidCallback onTap;
@@ -283,7 +277,7 @@ class _IngredientCard extends StatelessWidget {
           padding: _padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -312,7 +306,6 @@ class _IngredientCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: _labelGap),
               Text(
                 ingredient.name,
                 maxLines: _nameLines,
@@ -388,10 +381,7 @@ class _ErrorState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton.tonal(
-              onPressed: onRetry,
-              child: const Text('Retry'),
-            ),
+            FilledButton.tonal(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
       ),

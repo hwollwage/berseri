@@ -5,10 +5,6 @@ import 'package:berseri/features/home/dashboard_page.dart';
 import 'package:berseri/features/ingredients/ingredients_page.dart';
 import 'package:flutter/material.dart';
 
-/// App shell: Home dashboard, Analyze (camera) and the ingredient library.
-///
-/// The dashboard tab owns its own [CustomNavBar] overlay so the Analyze and
-/// Ingredients tabs can each control their own chrome without conflict.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -41,9 +37,6 @@ class _HomePageState extends State<HomePage> {
 
   int selectedIndex = _homeTab;
 
-  /// Switches to [index], but intercepts the camera tab to first show the
-  /// analysis tips page. The tips page's "I'm Ready" button calls [_goToCamera]
-  /// which dismisses the route and then actually switches the tab.
   void _selectTab(int index) {
     if (index == _analyzeTab) {
       _pushTipsPage();
@@ -68,8 +61,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    // The dashboard embeds its own navbar, so only non-home tabs
-    // need the shell-level bar.
     if (selectedIndex == _homeTab) {
       return DashboardPage(
         onStartAnalysis: () => _selectTab(_analyzeTab),
@@ -80,17 +71,19 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: IndexedStack(
         index: selectedIndex,
-        children: const [
-          SizedBox.shrink(), // placeholder for home – never shown here
-          CameraPage(),
-          IngredientsPage(),
+        children: [
+          const SizedBox.shrink(), // placeholder for home – never shown here
+          CameraPage(onBack: () => setState(() => selectedIndex = _homeTab)),
+          const IngredientsPage(),
         ],
       ),
-      bottomNavigationBar: CustomNavBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: _selectTab,
-        destinations: _destinations,
-      ),
+      bottomNavigationBar: selectedIndex == _analyzeTab
+          ? null
+          : CustomNavBar(
+              selectedIndex: selectedIndex,
+              onDestinationSelected: _selectTab,
+              destinations: _destinations,
+            ),
     );
   }
 }

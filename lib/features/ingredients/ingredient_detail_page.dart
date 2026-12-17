@@ -1,21 +1,16 @@
 import 'package:berseri/core/components/app_back_button.dart';
 import 'package:berseri/core/components/app_radius.dart';
 import 'package:berseri/core/components/brand.dart';
-import 'package:berseri/core/components/custom_nav_bar.dart';
 import 'package:berseri/features/ingredients/ingredient.dart';
 import 'package:berseri/features/ingredients/ingredient_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 TextStyle _accentTitle(BuildContext context) =>
     BrandText.title(context).copyWith(color: BrandText.accent(context));
 
 class IngredientDetailPage extends StatelessWidget {
-  const IngredientDetailPage({
-    super.key,
-    required this.ingredient,
-  });
+  const IngredientDetailPage({super.key, required this.ingredient});
 
   final Ingredient ingredient;
 
@@ -27,101 +22,64 @@ class IngredientDetailPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: scheme.surface,
       body: SafeArea(
-        bottom: false,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppBackButton(),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AppBackButton(),
 
-                    const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-                    Text(
-                      ingredient.category.label,
-                      style: _accentTitle(context),
-                    ),
+              Text(ingredient.category.label, style: _accentTitle(context)),
 
-                    const SizedBox(height: 4),
+              const SizedBox(height: 4),
 
-                    Text(
-                      ingredient.name,
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.8,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-                    _AttributeTable(ingredient: ingredient),
-
-                    const SizedBox(height: 28),
-
-                    Text(
-                      'What It Does',
-                      style: _accentTitle(context),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    Text(
-                      ingredient.whatItDoes ?? ingredient.summary,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurface,
-                        height: 1.5,
-                        fontSize: 15,
-                      ),
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    if (ingredient.pairsWellWith.isNotEmpty) ...[
-                      Text(
-                        'Pairs Well With',
-                        style: _accentTitle(context),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final pairing in ingredient.pairsWellWith)
-                        _PairingCard(pairing: pairing),
-                    ],
-
-                    if (ingredient.avoidWith.isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      Text(
-                        'Avoid With',
-                        style: _accentTitle(context),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final pairing in ingredient.avoidWith)
-                        _PairingCard(pairing: pairing, isAvoid: true),
-                    ],
-                  ],
+              Text(
+                ingredient.name,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                  color: scheme.onSurface,
                 ),
               ),
-            ),
 
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: CustomNavBar(
-                selectedIndex: 2,
-                onDestinationSelected: (index) {
-                  if (index == 0) {
-                    context.go('/');
-                  } else if (index == 1) {
-                    context.push('/camera');
-                  } else {
-                    Navigator.of(context).maybePop();
-                  }
-                },
+              const SizedBox(height: 20),
+              _AttributeTable(ingredient: ingredient),
+
+              const SizedBox(height: 28),
+
+              Text('What It Does', style: _accentTitle(context)),
+
+              const SizedBox(height: 10),
+
+              Text(
+                ingredient.whatItDoes ?? ingredient.summary,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurface,
+                  height: 1.5,
+                  fontSize: 15,
+                ),
               ),
-            ),
-          ],
+
+              const SizedBox(height: 28),
+
+              if (ingredient.pairsWellWith.isNotEmpty) ...[
+                Text('Pairs Well With', style: _accentTitle(context)),
+                const SizedBox(height: 12),
+                for (final pairing in ingredient.pairsWellWith)
+                  _PairingCard(pairing: pairing),
+              ],
+
+              if (ingredient.avoidWith.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Text('Avoid With', style: _accentTitle(context)),
+                const SizedBox(height: 12),
+                for (final pairing in ingredient.avoidWith)
+                  _PairingCard(pairing: pairing, isAvoid: true),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -138,11 +96,12 @@ class _AttributeTable extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final bestFor = (ingredient.bestFor ??
-            (ingredient.goodFor.isNotEmpty
-                ? ingredient.goodFor.join(', ')
-                : 'All skin types'))
-        .replaceAll(' & ', ', ');
+    final bestFor =
+        (ingredient.bestFor ??
+                (ingredient.goodFor.isNotEmpty
+                    ? ingredient.goodFor.join(', ')
+                    : 'All skin types'))
+            .replaceAll(' & ', ', ');
     final helpsWith = (ingredient.helpsWith ?? ingredient.category.label)
         .replaceAll(' & ', ', ');
     final useTime = ingredient.useTime ?? 'Morning and night';
@@ -170,10 +129,7 @@ class _AttributeTable extends StatelessWidget {
 }
 
 class _AttributeRow extends StatelessWidget {
-  const _AttributeRow({
-    required this.label,
-    required this.value,
-  });
+  const _AttributeRow({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -215,10 +171,7 @@ class _AttributeRow extends StatelessWidget {
 }
 
 class _PairingCard extends ConsumerWidget {
-  const _PairingCard({
-    required this.pairing,
-    this.isAvoid = false,
-  });
+  const _PairingCard({required this.pairing, this.isAvoid = false});
 
   final IngredientPairing pairing;
   final bool isAvoid;

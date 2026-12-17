@@ -1,3 +1,4 @@
+import 'package:berseri/core/components/app_back_button.dart';
 import 'package:berseri/core/components/app_radius.dart';
 import 'package:berseri/core/components/app_spacing.dart';
 import 'package:flutter/material.dart';
@@ -33,70 +34,103 @@ class _ClinicsPageState extends ConsumerState<ClinicsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final clinics = ref.watch(nearbyClinicsProvider);
-    final user = ref.watch(userPositionProvider).maybeWhen(
+    final user = ref
+        .watch(userPositionProvider)
+        .maybeWhen(
           data: (p) => LatLng(p.latitude, p.longitude),
           orElse: () => const LatLng(-7.9797, 112.6304),
         );
 
     return Scaffold(
       backgroundColor: scheme.surface,
-      appBar: AppBar(
-        title: const Text('Nearby clinics'),
-        backgroundColor: scheme.surface,
-        scrolledUnderElevation: 0,
-      ),
-      body: clinics.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: FilledButton(
-            onPressed: () => retryNearbyClinics(ref, error),
-            child: const Text('Try again'),
-          ),
-        ),
-        data: (list) => Column(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.gutter,
-                AppSpacing.sm,
+                AppSpacing.lg,
                 AppSpacing.gutter,
-                AppSpacing.md,
+                0,
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                child: SizedBox(
-                  height: 280,
-                  child: _ClinicsMap(
-                    controller: _map,
-                    userLocation: user,
-                    clinics: list,
-                    selectedId: _selectedId,
-                    onSelect: _select,
-                  ),
+              child: const AppBackButton(),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+              ),
+              child: Text(
+                'Nearby clinics',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
                 ),
               ),
             ),
+            const SizedBox(height: AppSpacing.lg),
             Expanded(
-              child: list.isEmpty
-                  ? const Center(child: Text('No clinics found near you yet.'))
-                  : ListView.separated(
+              child: clinics.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => Center(
+                  child: FilledButton(
+                    onPressed: () => retryNearbyClinics(ref, error),
+                    child: const Text('Try again'),
+                  ),
+                ),
+                data: (list) => Column(
+                  children: [
+                    Padding(
                       padding: const EdgeInsets.fromLTRB(
                         AppSpacing.gutter,
                         0,
                         AppSpacing.gutter,
-                        AppSpacing.xl,
+                        AppSpacing.md,
                       ),
-                      itemCount: list.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppSpacing.sm),
-                      itemBuilder: (_, i) => ClinicTile(
-                        clinic: list[i],
-                        selected: list[i].id == _selectedId,
-                        onTap: () => _select(list[i]),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.card),
+                        child: SizedBox(
+                          height: 280,
+                          child: _ClinicsMap(
+                            controller: _map,
+                            userLocation: user,
+                            clinics: list,
+                            selectedId: _selectedId,
+                            onSelect: _select,
+                          ),
+                        ),
                       ),
                     ),
+                    Expanded(
+                      child: list.isEmpty
+                          ? const Center(
+                              child: Text('No clinics found near you yet.'),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.gutter,
+                                0,
+                                AppSpacing.gutter,
+                                AppSpacing.xl,
+                              ),
+                              itemCount: list.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: AppSpacing.sm),
+                              itemBuilder: (_, i) => ClinicTile(
+                                clinic: list[i],
+                                selected: list[i].id == _selectedId,
+                                onTap: () => _select(list[i]),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
