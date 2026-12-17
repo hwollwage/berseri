@@ -7,7 +7,11 @@ const List<Question> questions = [
     title: 'After washing your face, how does your skin feel after 30 minutes?',
     summaryLabel: 'After washing your face',
     options: [
-      QuestionOption('Tight or dry', value: 'tight_dry', skinType: SkinType.dry),
+      QuestionOption(
+        'Tight or dry',
+        value: 'tight_dry',
+        skinType: SkinType.dry,
+      ),
       QuestionOption(
         'Comfortable',
         value: 'comfortable',
@@ -31,7 +35,11 @@ const List<Question> questions = [
     title: 'How does your skin usually feel throughout the day?',
     summaryLabel: 'Skin throughout the day',
     options: [
-      QuestionOption('Dry or flaky', value: 'dry_flaky', skinType: SkinType.dry),
+      QuestionOption(
+        'Dry or flaky',
+        value: 'dry_flaky',
+        skinType: SkinType.dry,
+      ),
       QuestionOption(
         'Feels comfortable',
         value: 'comfortable',
@@ -57,7 +65,11 @@ const List<Question> questions = [
     summaryLabel: 'Where your skin gets oily',
     options: [
       QuestionOption('Rarely', value: 'rarely', skinType: SkinType.normal),
-      QuestionOption('Sometimes', value: 'sometimes', skinType: SkinType.normal),
+      QuestionOption(
+        'Sometimes',
+        value: 'sometimes',
+        skinType: SkinType.normal,
+      ),
       QuestionOption('Often', value: 'often', skinType: SkinType.oily),
       QuestionOption(
         'Almost every day',
@@ -125,7 +137,11 @@ const List<Question> questions = [
   ),
 ];
 
-SkinTypeEstimate resolveSkinType(Map<String, String> answers) {
+/// Converts the chosen questionnaire options into a normalized distribution
+/// over skin types.
+Map<SkinType, double> questionnaireSkinTypeDistribution(
+  Map<String, String> answers,
+) {
   final votes = <SkinType, int>{};
   var total = 0;
 
@@ -144,27 +160,9 @@ SkinTypeEstimate resolveSkinType(Map<String, String> answers) {
     }
   }
 
-  if (total == 0) {
-    return const SkinTypeEstimate(skinType: SkinType.normal, confidence: 0);
-  }
+  if (total == 0) return const <SkinType, double>{};
 
-  var best = SkinType.normal;
-  var bestCount = 0;
-  var tied = false;
-  for (final entry in votes.entries) {
-    if (entry.value > bestCount) {
-      best = entry.key;
-      bestCount = entry.value;
-      tied = false;
-    } else if (entry.value == bestCount) {
-      tied = true;
-    }
-  }
-
-  return SkinTypeEstimate(
-    skinType: tied ? SkinType.combination : best,
-    confidence: bestCount / total,
-  );
+  return {for (final entry in votes.entries) entry.key: entry.value / total};
 }
 
 Map<String, String> answersByQuestion(List<int?> answers) {
