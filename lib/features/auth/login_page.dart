@@ -117,9 +117,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 children: [
                   const SizedBox(height: 48),
 
-                  const Center(
-                    child: BerseriLogo(icon: Icons.wb_sunny_rounded),
-                  ),
+                  const Center(child: BerseriMark(size: 48)),
 
                   const SizedBox(height: 40),
 

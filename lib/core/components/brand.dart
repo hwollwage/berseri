@@ -1,4 +1,5 @@
 import 'package:berseri/core/components/app_colors.dart';
+import 'package:berseri/core/components/custom_logo.dart';
 import 'package:flutter/material.dart';
 
 abstract final class BrandText {
@@ -12,9 +13,10 @@ abstract final class BrandText {
   static TextStyle wordmark(BuildContext context) {
     final theme = Theme.of(context);
     return (theme.textTheme.labelSmall ?? const TextStyle()).copyWith(
-      fontSize: 11,
+      fontSize: 12,
       fontWeight: FontWeight.w800,
-      letterSpacing: 3,
+      letterSpacing: 2.4,
+      height: 1,
       color: theme.colorScheme.onSurface,
     );
   }
@@ -70,10 +72,21 @@ abstract final class BrandText {
 }
 
 class BrandWordmark extends StatelessWidget {
-  const BrandWordmark({super.key});
+  const BrandWordmark({super.key, this.markSize = 20});
+
+  /// Rendered height of the mark that precedes the wordmark.
+  final double markSize;
 
   @override
   Widget build(BuildContext context) {
-    return Text('BERSERI', style: BrandText.wordmark(context));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        BerseriMark(size: markSize),
+        const SizedBox(width: 8),
+        Text('BERSERI', style: BrandText.wordmark(context)),
+      ],
+    );
   }
 }

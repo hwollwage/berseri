@@ -1,44 +1,36 @@
 import 'package:flutter/material.dart';
 
-class BerseriLogo extends StatelessWidget {
-  const BerseriLogo({super.key, this.icon = Icons.light_mode});
+/// The Berseri mark: a solid plate with the flower knocked out of it.
+///
+/// The artwork ships as a transparent PNG whose ink is plain white, so it is
+/// always tinted to [ColorScheme.onSurface] instead of relying on the file's
+/// own white — otherwise the mark disappears on the cream and dark surfaces
+/// the app actually paints.
+class BerseriMark extends StatelessWidget {
+  const BerseriMark({super.key, this.size = 32, this.color});
 
-  final IconData icon;
+  /// Transparent PNG inside `assets/images/`.
+  static const String assetPath = 'assets/images/logo.png';
+
+  /// Native aspect ratio of [assetPath] (712 x 695).
+  static const double aspect = 712 / 695;
+
+  /// Rendered height; width follows [aspect].
+  final double size;
+
+  /// Tint override; defaults to [ColorScheme.onSurface].
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: scheme.primaryContainer,
-          ),
-          child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
-        ),
-
-        const SizedBox(width: 10),
-
-        Text.rich(
-          TextSpan(
-            style: (theme.textTheme.titleLarge ?? const TextStyle()).copyWith(
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-              color: scheme.onSurface,
-            ),
-            children: [
-              const TextSpan(text: 'Ber'),
-              TextSpan(text: 'seri', style: TextStyle(color: scheme.primary)),
-            ],
-          ),
-        ),
-      ],
+    return Image.asset(
+      assetPath,
+      height: size,
+      width: size * aspect,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.high,
+      color: color ?? Theme.of(context).colorScheme.onSurface,
+      colorBlendMode: BlendMode.srcIn,
     );
   }
 }

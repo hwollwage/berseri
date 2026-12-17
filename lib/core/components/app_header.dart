@@ -1,10 +1,10 @@
-import 'package:berseri/core/components/brand.dart';
+import 'package:berseri/core/components/custom_logo.dart';
 import 'package:berseri/features/profile/user_profile_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// App-level top bar: the BERSERI wordmark on the left, and a circular
+/// App-level top bar: the Berseri mark on the left, and a circular
 /// initial-based avatar that opens the profile on the right.
 ///
 /// Shared by every screen that shows the app chrome (dashboard, ingredient
@@ -22,7 +22,7 @@ class AppHeader extends ConsumerWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const BrandWordmark(),
+        BerseriMark(size: 28, color: scheme.primary),
         Semantics(
           button: true,
           label: 'Open profile',
