@@ -7,6 +7,7 @@ class AnalysisDraft {
     this.photo,
     this.conditionScores = const <String, double>{},
     this.answers = const <String, String>{},
+    this.modelSkinTypeScores = const <String, double>{},
     this.skinType,
     this.skinTypeConfidence,
   });
@@ -14,6 +15,10 @@ class AnalysisDraft {
   final XFile? photo;
   final Map<String, double> conditionScores;
   final Map<String, String> answers;
+
+  /// Full skin type model output kept until questionnaire answers are fused.
+  final Map<String, double> modelSkinTypeScores;
+
   final SkinType? skinType;
   final double? skinTypeConfidence;
 
@@ -26,6 +31,7 @@ class AnalysisDraft {
       photo: photo,
       conditionScores: conditionScores,
       answers: answers,
+      modelSkinTypeScores: modelSkinTypeScores,
       skinType: skinType,
       skinTypeConfidence: skinTypeConfidence,
     );

@@ -4,6 +4,7 @@ import 'package:berseri/core/components/app_spacing.dart';
 import 'package:berseri/core/components/brand.dart';
 import 'package:berseri/core/components/custom_button.dart';
 import 'package:berseri/features/analysis/analysis_repository.dart';
+import 'package:berseri/features/analysis/skin_type_fusion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,7 +25,10 @@ class SummaryPage extends ConsumerWidget {
     }
 
     final answersByKey = answersByQuestion(answers);
-    final estimate = resolveSkinType(answersByKey);
+    final estimate = fuseSkinType(
+      modelScores: draft.modelSkinTypeScores,
+      questionnaireScores: questionnaireSkinTypeDistribution(answersByKey),
+    );
 
     ref
         .read(analysisDraftProvider.notifier)

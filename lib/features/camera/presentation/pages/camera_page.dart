@@ -77,19 +77,22 @@ class _CameraPageState extends ConsumerState<CameraPage>
       final croppedFile = classification?.croppedFile;
       final photo = croppedFile != null ? XFile(croppedFile.path) : cameraImage;
 
-      ref.read(analysisDraftProvider.notifier).start(
-        AnalysisDraft(
-          photo: photo,
-          conditionScores: classification?.conditionScores ?? const {},
-          skinType: classification?.skinType != null
-              ? SkinType.values.firstWhere(
-                  (t) => t.value == classification!.skinType,
-                  orElse: () => SkinType.normal,
-                )
-              : null,
-          skinTypeConfidence: classification?.skinTypeConfidence,
-        ),
-      );
+      ref
+          .read(analysisDraftProvider.notifier)
+          .start(
+            AnalysisDraft(
+              photo: photo,
+              conditionScores: classification?.conditionScores ?? const {},
+              modelSkinTypeScores: classification?.skinTypeScores ?? const {},
+              skinType: classification?.skinType != null
+                  ? SkinType.values.firstWhere(
+                      (t) => t.value == classification!.skinType,
+                      orElse: () => SkinType.normal,
+                    )
+                  : null,
+              skinTypeConfidence: classification?.skinTypeConfidence,
+            ),
+          );
 
       await ref.read(cameraProvider.notifier).confirmPicture();
 

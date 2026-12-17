@@ -47,6 +47,7 @@ class ClassificationRepository {
     return ClassificationResult(
       skinType: skinTypeResult.topLabel,
       skinTypeConfidence: skinTypeResult.topScore,
+      skinTypeScores: skinTypeResult.scores,
       conditionScores: {for (final e in ordered) e.key: e.value},
       croppedFile: croppedFile,
     );
