@@ -62,6 +62,7 @@ dependencies:
   shared_preferences: ^2.5.6
   google_mlkit_face_detection: ^1.0.3
   path_provider: ^2.1.6
+  google_sign_in: ^7.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -83,6 +84,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/images/
     - assets/sounds/shutter.mp3
     - assets/models/skin_type.onnx
     - assets/models/skin_condition.onnx

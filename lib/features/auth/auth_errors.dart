@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:berseri/features/auth/google_sign_in_service.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 const String emailAlreadyRegisteredMessage =
@@ -24,15 +26,47 @@ const String _weakPassword =
 const String _network =
     'Could not reach the server. Check your connection and try again.';
 
+const String _invalidResetLink =
+    'This reset link is invalid or has expired. Request a new one.';
+
 const String _unknown = 'Something went wrong. Please try again.';
 
+const String _googleCancelled = 'Google Sign-In was cancelled.';
+
+const String _googleUnavailable =
+    'Google Sign-In is unavailable. Please try again.';
+
+const String _googleConfiguration =
+    'Google Sign-In is not configured correctly. Verify the OAuth client ID, '
+    'package name and SHA-1 fingerprint.';
+
+const String _googleProviderDisabled =
+    'Google Sign-In is not enabled for this Supabase project.';
+
 String authErrorMessage(Object error) {
+  if (error is GoogleSignInCancelled) return _googleCancelled;
+  if (error is GoogleSignInUnavailable) return error.message;
+
+  if (error is GoogleSignInException) {
+    switch (error.code) {
+      case GoogleSignInExceptionCode.canceled:
+        return _googleCancelled;
+      case GoogleSignInExceptionCode.clientConfigurationError:
+      case GoogleSignInExceptionCode.providerConfigurationError:
+        return _googleConfiguration;
+      default:
+        return _googleUnavailable;
+    }
+  }
+
   if (error is AuthWeakPasswordException) {
     final reasons = error.reasons;
     return reasons.isEmpty
         ? _weakPassword
         : '$_weakPassword (${reasons.join(', ')})';
   }
+
+  if (error is AuthSessionMissingException) return _invalidResetLink;
 
   if (error is AuthRetryableFetchException || error is TimeoutException) {
     return _network;
@@ -57,6 +91,15 @@ String authErrorMessage(Object error) {
     }
     if (message.contains('invalid login credentials')) {
       return _invalidCredentials;
+    }
+    if (message.contains('provider is not enabled') ||
+        message.contains('unsupported provider')) {
+      return _googleProviderDisabled;
+    }
+    if (message.contains('unacceptable audience') ||
+        message.contains('invalid id token') ||
+        message.contains('invalid jwt')) {
+      return _googleConfiguration;
     }
     if (code == ErrorCode.overRequestRateLimit.code ||
         code == ErrorCode.overEmailSendRateLimit.code) {

@@ -1,9 +1,11 @@
-import 'dart:async';
-
 import 'package:berseri/features/analysis/analysis_entry.dart';
 import 'package:berseri/features/analysis/history_page.dart';
+import 'package:berseri/features/auth/auth_paths.dart';
+import 'package:berseri/features/auth/auth_recovery.dart';
+import 'package:berseri/features/auth/forgot_password_page.dart';
 import 'package:berseri/features/auth/login_page.dart';
 import 'package:berseri/features/auth/register_page.dart';
+import 'package:berseri/features/auth/reset_password_page.dart';
 import 'package:berseri/features/camera/presentation/pages/camera_page.dart';
 import 'package:berseri/features/classification/presentation/skin_condition_test_page.dart';
 import 'package:berseri/features/classification/presentation/skin_type_test_page.dart';
@@ -19,46 +21,43 @@ import 'package:berseri/features/profile/change_password_page.dart';
 import 'package:berseri/features/profile/profile_page.dart';
 import 'package:berseri/features/questionnaire/presentation/questionnaire_page.dart';
 import 'package:berseri/features/splash/splash_page.dart';
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class _AuthStateRefresh extends ChangeNotifier {
-  _AuthStateRefresh(Stream<AuthState> changes) {
-    _subscription = changes.listen((_) => notifyListeners());
-  }
-
-  late final StreamSubscription<AuthState> _subscription;
-
-  @override
-  void dispose() {
-    _subscription.cancel();
-    super.dispose();
-  }
-}
-
-final _authStateRefresh = _AuthStateRefresh(
-  Supabase.instance.client.auth.onAuthStateChange,
-);
-
 const String splashPath = '/splash';
 const String onboardingPath = '/onboarding';
-const String loginPath = '/auth/login';
 
-String? authRedirect(String path, {required bool signedIn}) {
+const Set<String> _guestOnlyPaths = {
+  onboardingPath,
+  loginPath,
+  registerPath,
+  forgotPasswordPath,
+};
+
+String? authRedirect(
+  String path, {
+  required bool signedIn,
+  bool recoveringPassword = false,
+}) {
   if (path == splashPath) return null;
 
-  if (signedIn) {
-    return (path == onboardingPath || path == loginPath) ? '/' : null;
+  if (recoveringPassword) {
+    return path == resetPasswordPath ? null : resetPasswordPath;
   }
 
-  if (path == onboardingPath || path.startsWith('/auth/')) return null;
-  return loginPath;
+  if (!signedIn) {
+    return path == onboardingPath || path.startsWith('/auth/')
+        ? null
+        : loginPath;
+  }
+
+  if (path == resetPasswordPath) return null;
+  return _guestOnlyPaths.contains(path) ? '/' : null;
 }
 
 final router = GoRouter(
   initialLocation: '/splash',
-  refreshListenable: _authStateRefresh,
+  refreshListenable: authRecovery,
   routes: [
     GoRoute(
       path: '/dev/skin-type-test',
@@ -110,6 +109,18 @@ final router = GoRouter(
           path: 'register',
           name: 'register',
           builder: (context, state) => const RegisterPage(),
+        ),
+
+        GoRoute(
+          path: 'forgot-password',
+          name: 'forgot-password',
+          builder: (context, state) => const ForgotPasswordPage(),
+        ),
+
+        GoRoute(
+          path: 'reset-password',
+          name: 'reset-password',
+          builder: (context, state) => const ResetPasswordPage(),
         ),
       ],
     ),
@@ -184,6 +195,7 @@ final router = GoRouter(
     return authRedirect(
       state.uri.path,
       signedIn: Supabase.instance.client.auth.currentSession != null,
+      recoveringPassword: authRecovery.active,
     );
   },
 );
